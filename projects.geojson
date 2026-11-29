@@ -1,0 +1,53 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "project_id": "WARKS-001",
+        "project_name": "River Anker Floodplain Meadow Restoration",
+        "project_description": "Restoring species-rich wet grassland and creating seasonal scrapes for wading birds along the River Anker corridor near Nuneaton.",
+        "project_start_date": "2026-03-01",
+        "project_end_date": "2029-03-01",
+        "project_spatial": "Polygon",
+        "project_lnrs_ids": "Warwickshire LNRS",
+        "project_lnrs_priorities": "Wetland & River Corridor Restoration",
+        "intervention_type": "Grassland creation and restoration",
+        "local_lead_organisation": "Anker Valley Community Wildlife Group",
+        "local_volunteer_status": "Open to volunteers",
+        "local_contact_email": "hello@example-anker-nature.org.uk"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-1.472, 52.528],
+          [-1.465, 52.528],
+          [-1.465, 52.524],
+          [-1.472, 52.524],
+          [-1.472, 52.528]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project_id": "WARKS-002",
+        "project_name": "Arden Heritage Community Orchard",
+        "project_description": "Planting 45 heritage Warwickshire fruit trees with wildflower understorey and hedgerow gapping.",
+        "project_start_date": "2026-11-15",
+        "project_end_date": "2027-04-01",
+        "project_spatial": "Point",
+        "project_lnrs_ids": "Warwickshire LNRS",
+        "project_lnrs_priorities": "Woodland, Trees & Hedgerow Connectivity",
+        "intervention_type": "Woodland and tree planting",
+        "local_lead_organisation": "Warwick District Tree Wardens",
+        "local_volunteer_status": "Events only",
+        "local_contact_email": "orchard@example-warwick.org.uk"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-1.5849, 52.2819]
+      }
+    }
+  ]
+}
