@@ -27,7 +27,6 @@ html
   </style>
 </head>
 <body>
-
 <header>
   <div>
     <h1>? Warwickshire Nature Recovery Directory</h1>
@@ -35,7 +34,6 @@ html
   </div>
   <a href="submit.html" class="btn">+ Submit a Nature Project</a>
 </header>
-
 <div class="container">
   <div class="sidebar">
     <div class="filters">
@@ -52,43 +50,36 @@ html
   </div>
   <div id="map"></div>
 </div>
-
 <script src="https://unpkg.com"></script>
 <script>
   const map = L.map('map').setView([52.35, -1.55], 10);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors'
   }).addTo(map);
-
   let allFeatures = [];
   let geoLayer = L.geoJSON().addTo(map);
-
   fetch('projects.geojson')
     .then(res => res.json())
     .then(data => {
       allFeatures = data.features;
       renderApp();
     });
-
   function renderApp() {
     const query = document.getElementById('searchInput').value.toLowerCase();
     const priority = document.getElementById('priorityFilter').value;
     const listEl = document.getElementById('projectList');
     listEl.innerHTML = '';
     geoLayer.clearLayers();
-
     const filtered = allFeatures.filter(f => {
       const p = f.properties;
       const matchesText = (p.project_name + ' ' + p.project_description + ' ' + p.local_lead_organisation).toLowerCase().includes(query);
       const matchesPriority = !priority || p.project_lnrs_priorities === priority;
       return matchesText && matchesPriority;
     });
-
     if (filtered.length === 0) {
       listEl.innerHTML = '<p>No matching projects found.</p>';
       return;
     }
-
     filtered.forEach(feature => {
       const p = feature.properties;
       const layer = L.geoJSON(feature, {
@@ -100,7 +91,6 @@ html
         <small><strong>Lead:</strong> ${p.local_lead_organisation}<br>
         <strong>Volunteers:</strong> ${p.local_volunteer_status}</small>
       `).addTo(geoLayer);
-
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
@@ -124,7 +114,6 @@ html
       listEl.appendChild(card);
     });
   }
-
   document.getElementById('searchInput').addEventListener('input', renderApp);
   document.getElementById('priorityFilter').addEventListener('change', renderApp);
 </script>
