@@ -1,0 +1,132 @@
+html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Warwickshire Nature Recovery Directory</title>
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; color: #1f2937; background: #f9fafb; }
+    header { background: #14532d; color: white; padding: 1.25rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    .btn { background: #22c55e; color: #052e16; font-weight: 600; padding: 0.6rem 1.1rem; border-radius: 6px; text-decoration: none; }
+    .btn:hover { background: #4ade80; }
+    .container { display: grid; grid-template-columns: 1fr 1.2fr; height: calc(100vh - 76px); }
+    @media (max-width: 850px) { .container { grid-template-columns: 1fr; height: auto; } #map { height: 400px; } }
+    .sidebar { padding: 1.25rem; overflow-y: auto; background: white; border-right: 1px solid #e5e7eb; }
+    .filters { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    input, select { padding: 0.55rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; flex: 1; }
+    .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 0.9rem; cursor: pointer; transition: border-color 0.2s; }
+    .card:hover { border-color: #16a34a; background: #f0fdf4; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.5rem; border-radius: 4px; margin-bottom: 0.4rem; }
+    .card h3 { margin: 0.2rem 0 0.4rem; font-size: 1.05rem; }
+    .card p { margin: 0 0 0.6rem; font-size: 0.9rem; color: #4b5563; }
+    .meta { font-size: 0.8rem; color: #6b7280; }
+    #map { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>? Warwickshire Nature Recovery Directory</h1>
+    <small>Aligned with Defra Nature Recovery Activity Data Standards</small>
+  </div>
+  <a href="submit.html" class="btn">+ Submit a Nature Project</a>
+</header>
+
+<div class="container">
+  <div class="sidebar">
+    <div class="filters">
+      <input type="text" id="searchInput" placeholder="Search by project name, town, or group...">
+      <select id="priorityFilter">
+        <option value="">All LNRS Priorities</option>
+        <option value="Woodland, Trees & Hedgerow Connectivity">Woodland, Trees & Hedgerows</option>
+        <option value="Wetland & River Corridor Restoration">Wetland & River Corridors</option>
+        <option value="Species-Rich Grassland & Pollinators">Grassland & Pollinators</option>
+        <option value="Urban Green Space & Community Nature">Urban Green Space</option>
+      </select>
+    </div>
+    <div id="projectList">Loading Warwickshire projects...</div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com"></script>
+<script>
+  const map = L.map('map').setView([52.35, -1.55], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  let allFeatures = [];
+  let geoLayer = L.geoJSON().addTo(map);
+
+  fetch('projects.geojson')
+    .then(res => res.json())
+    .then(data => {
+      allFeatures = data.features;
+      renderApp();
+    });
+
+  function renderApp() {
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    const priority = document.getElementById('priorityFilter').value;
+    const listEl = document.getElementById('projectList');
+    listEl.innerHTML = '';
+    geoLayer.clearLayers();
+
+    const filtered = allFeatures.filter(f => {
+      const p = f.properties;
+      const matchesText = (p.project_name + ' ' + p.project_description + ' ' + p.local_lead_organisation).toLowerCase().includes(query);
+      const matchesPriority = !priority || p.project_lnrs_priorities === priority;
+      return matchesText && matchesPriority;
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<p>No matching projects found.</p>';
+      return;
+    }
+
+    filtered.forEach(feature => {
+      const p = feature.properties;
+      const layer = L.geoJSON(feature, {
+        style: { color: '#15803d', weight: 3, fillOpacity: 0.35 }
+      }).bindPopup(`
+        <strong>${p.project_name}</strong><br>
+        <em>${p.intervention_type}</em><br>
+        <p style="margin:6px 0">${p.project_description}</p>
+        <small><strong>Lead:</strong> ${p.local_lead_organisation}<br>
+        <strong>Volunteers:</strong> ${p.local_volunteer_status}</small>
+      `).addTo(geoLayer);
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <span class="badge">${p.project_lnrs_priorities}</span>
+        <h3>${p.project_name}</h3>
+        <p>${p.project_description}</p>
+        <div class="meta">
+          <strong>Intervention:</strong> ${p.intervention_type} • 
+          <strong>Lead:</strong> ${p.local_lead_organisation} (${p.local_volunteer_status})
+        </div>
+      `;
+      card.onclick = () => {
+        if (feature.geometry.type === 'Point') {
+          const [lng, lat] = feature.geometry.coordinates;
+          map.setView([lat, lng], 14);
+        } else {
+          map.fitBounds(layer.getBounds());
+        }
+        layer.openPopup();
+      };
+      listEl.appendChild(card);
+    });
+  }
+
+  document.getElementById('searchInput').addEventListener('input', renderApp);
+  document.getElementById('priorityFilter').addEventListener('change', renderApp);
+</script>
+</body>
+</html>
