@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submit a Project – Warwickshire Nature Directory</title>
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://cloudflare.com" />
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f3f4f6; color: #1f2937; margin: 0; padding: 2rem 1rem; }
+    .box { max-width: 760px; margin: 0 auto; background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    h1 { color: #14532d; margin-top: 0; }
+    label { display: block; font-weight: 600; margin: 1rem 0 0.3rem; font-size: 0.9rem; }
+    input, select, textarea { width: 100%; padding: 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; box-sizing: border-box; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .postcode-bar { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+    #drawMap { height: 380px; border-radius: 8px; border: 1px solid #d1d5db; margin-top: 0.5rem; }
+    .submit-btn { background: #15803d; color: white; border: none; padding: 0.85rem 1.5rem; font-size: 1rem; font-weight: 600; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; width: 100%; }
+    .submit-btn:hover { background: #166534; }
+    .note { background: #f0fdf4; border-left: 4px solid #16a34a; padding: 0.75rem; font-size: 0.85rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <a href="index.html" style="color:#15803d; text-decoration:none; font-weight:600;">← Back to Directory Map</a>
+  <h1>Submit a Warwickshire Nature Project</h1>
+  <p>Enter your project details below. Submissions go into our moderation queue before appearing on the live map.</p>
+
+  <form id="projectForm">
+    <h3>1. Defra Core Project Details</h3>
+    <label>Project Name *</label>
+    <input type="text" id="project_name" required placeholder="e.g., Brandon Marsh Hedgerow Expansion">
+
+    <label>Project Description (Max 254 characters per Defra standard) *</label>
+    <textarea id="project_description" maxlength="254" rows="3" required placeholder="Briefly describe the habitat goals and location..."></textarea>
+
+    <div class="row">
+      <div>
+        <label>Start Date *</label>
+        <input type="date" id="project_start_date" required>
+      </div>
+      <div>
+        <label>Expected End Date *</label>
+        <input type="date" id="project_end_date" required>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Warwickshire LNRS Priority *</label>
+        <select id="project_lnrs_priorities" required>
+          <option value="Woodland, Trees & Hedgerow Connectivity">Woodland, Trees & Hedgerow Connectivity</option>
+          <option value="Wetland & River Corridor Restoration">Wetland & River Corridor Restoration</option>
+          <option value="Species-Rich Grassland & Pollinators">Species-Rich Grassland & Pollinators</option>
+          <option value="Urban Green Space & Community Nature">Urban Green Space & Community Nature</option>
+        </select>
+      </div>
+      <div>
+        <label>Primary Habitat Intervention *</label>
+        <select id="intervention_type" required>
+          <option value="Woodland and tree planting">Woodland and tree planting</option>
+          <option value="Hedgerow creation and restoration">Hedgerow creation and restoration</option>
+          <option value="Grassland creation and restoration">Grassland creation and restoration</option>
+          <option value="Wetland, pond or river restoration">Wetland, pond or river restoration</option>
+          <option value="Urban wildlife gardening">Urban wildlife gardening</option>
+        </select>
+      </div>
+    </div>
+
+    <h3>2. Site Location (Postcode Pin OR Drawn Boundary)</h3>
+    <label>Find by Postcode (drops a pin automatically) or use the map tools on the left to draw a site polygon:</label>
+    <div class="postcode-bar">
+      <input type="text" id="postcodeInput" placeholder="Enter Warwickshire postcode (e.g., CV11 4AA)">
+      <button type="button" onclick="lookupPostcode()" style="padding:0 1rem; cursor:pointer;">Drop Pin</button>
+    </div>
+    <div id="drawMap"></div>
+
+    <h3>3. Local Warwickshire Community Details</h3>
+    <label>Lead Group or Organisation *</label>
+    <input type="text" id="local_lead_organisation" required placeholder="e.g., Friends of Hartshill Hayes">
+
+    <div class="row">
+      <div>
+        <label>Volunteer Involvement</label>
+        <select id="local_volunteer_status">
+          <option value="Open to volunteers">Open to volunteers</option>
+          <option value="Events only">Public events only</option>
+          <option value="Closed / Private land">Closed / Private land</option>
+        </select>
+      </div>
+      <div>
+        <label>Public Contact Email</label>
+        <input type="email" id="local_contact_email" placeholder="contact@yourgroup.org.uk">
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>How moderation works:</strong> Clicking submit below will format your entry into Defra-compliant GeoJSON and open a pre-filled moderation ticket on GitHub for review.
+    </div>
+
+    <button type="submit" class="submit-btn">Send to Moderation Queue</button>
+  </form>
+</div>
+
+<script src="https://unpkg.com"></script>
+<script src="https://cloudflare.com"></script>
+<script>
+  const GITHUB_REPO = "laecology-beep/warwickshire-nature-directory";
+
+  const map = L.map('drawMap').setView([52.35, -1.55], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const drawnItems = new L.FeatureGroup();
+  map.addLayer(drawnItems);
+
+  const drawControl = new L.Control.Draw({
+    edit: { featureGroup: drawnItems },
+    draw: {
+      polygon: true,
+      marker: true,
+      polyline: false,
+      rectangle: true,
+      circle: false,
+      circlemarker: false
+    }
+  });
+  map.addControl(drawControl);
+
+  map.on(L.Draw.Event.CREATED, function (e) {
+    drawnItems.clearLayers();
+    drawnItems.addLayer(e.layer);
+  });
+
+  function lookupPostcode() {
+    const pc = document.getElementById('postcodeInput').value.trim();
+    if (!pc) return;
+    fetch(`https://postcodes.io{encodeURIComponent(pc)}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 200) {
+          const { latitude, longitude } = data.result;
+          drawnItems.clearLayers();
+          L.marker([latitude, longitude]).addTo(drawnItems);
+          map.setView([latitude, longitude], 15);
+        } else {
+          alert("Postcode not found. Please check and try again.");
+        }
+      });
+  }
+
+  document.getElementById('projectForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const layers = drawnItems.toGeoJSON().features;
+    if (layers.length === 0) {
+      alert("Please either enter a postcode to drop a pin or draw a site boundary on the map.");
+      return;
+    }
+
+    const geometry = layers[0].geometry;
+    const feature = {
+      type: "Feature",
+      properties: {
+        project_id: "WARKS-" + Math.floor(100 + Math.random() * 900),
+        project_name: document.getElementById('project_name').value,
+        project_description: document.getElementById('project_description').value,
+        project_start_date: document.getElementById('project_start_date').value,
+        project_end_date: document.getElementById('project_end_date').value,
+        project_spatial: geometry.type,
+        project_lnrs_ids: "Warwickshire LNRS",
+        project_lnrs_priorities: document.getElementById('project_lnrs_priorities').value,
+        intervention_type: document.getElementById('intervention_type').value,
+        local_lead_organisation: document.getElementById('local_lead_organisation').value,
+        local_volunteer_status: document.getElementById('local_volunteer_status').value,
+        local_contact_email: document.getElementById('local_contact_email').value
+      },
+      geometry: geometry
+    };
+
+    const title = encodeURIComponent("New Project Submission: " + feature.properties.project_name);
+    const body = encodeURIComponent(
+      "### New Warwickshire Nature Recovery Submission\n\n" +
+      "Copy the code block below and paste it into `projects.geojson` to approve:\n\n" +
+      "```json\n,\n" + JSON.stringify(feature, null, 2) + "\n```"
+    );
+
+    window.open(`https://github.com{GITHUB_REPO}/issues/new?title=${title}&body=${body}`, '_blank');
+  });
+</script>
+</body>
+</html>
